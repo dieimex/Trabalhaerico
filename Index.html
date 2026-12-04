@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinanControl — seu acessor de financia pessoal</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- CSS Separado -->
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <!-- Notificações Toast -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Modal de Confirmação -->
+  <div id="confirm-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-icon">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <h3 id="modal-title">Excluir transação?</h3>
+      <p id="modal-desc">Essa ação removerá o registro permanentemente do seu histórico.</p>
+      <div class="modal-actions">
+        <button id="modal-cancel" type="button" class="btn-ghost">Cancelar</button>
+        <button id="modal-confirm" type="button" class="btn-primary">Sim, excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Superior -->
+  <header class="topbar">
+    <div class="container topbar-content">
+      <div class="brand">
+        <div class="brand-logo">
+          <i class="fa-solid fa-wallet"></i>
+        </div>
+        <div>
+          <h1>Finan<span>Control</span></h1>
+          <p class="brand-subtitle">Gestão financeira pessoal inteligente</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-reset-demo" type="button" class="btn-secondary" title="Restaurar dados de exemplo">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>Dados de Exemplo</span>
+        </button>
+        <button id="btn-export-csv" type="button" class="btn-primary" title="Exportar extrato CSV">
+          <i class="fa-solid fa-file-csv"></i>
+          <span>Exportar CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="container main-content">
+
+    <!-- Cards de Resumo -->
+    <section aria-label="Resumo Financeiro" class="summary-grid">
+      <!-- Saldo Atual -->
+      <div id="balance-card" class="card card-highlight">
+        <div class="card-header">
+          <span>Saldo Atual</span>
+          <div class="card-icon">
+            <i class="fa-solid fa-scale-balanced"></i>
+          </div>
+        </div>
+        <div id="total-balance" class="card-value">R$ 0,00</div>
+        <p id="balance-status" class="card-footer">
+          <span class="status-dot"></span>
+          Balanço atualizado em tempo real
+        </p>
+      </div>
+
+      <!-- Total de Receitas -->
+      <div class="card">
+        <div class="card-header">
+          <span>Total de Receitas</span>
+          <div class="card-icon">
+            <i class="fa-solid fa-arrow-trend-up"></i>
+          </div>
+        </div>
+        <div id="total-income" class="card-value">R$ 0,00</div>
+        <p class="card-footer">
+          <strong id="income-count">0</strong> entradas registradas
+        </p>
+      </div>
+
+      <!-- Total de Despesas -->
+      <div class="card">
+        <div class="card-header">
+          <span>Total de Despesas</span>
+          <div class="card-icon">
+            <i class="fa-solid fa-arrow-trend-down"></i>
+          </div>
+        </div>
+        <div id="total-expense" class="card-value text-muted">R$ 0,00</div>
+        <p class="card-footer">
+          <strong id="expense-count">0</strong> saídas registradas
+        </p>
+      </div>
+    </section>
+
+    <!-- Grid Principal -->
+    <div class="dashboard-grid">
+
+      <!-- Coluna Esquerda -->
+      <div class="col-left">
+
+        <!-- Nova Transação -->
+        <section class="panel">
+          <h2 class="panel-title">
+            <i class="fa-solid fa-circle-plus"></i>
+            Nova Transação
+          </h2>
+
+          <form id="transaction-form" class="form-stack" novalidate>
+            <div class="form-group">
+              <label class="label-uppercase">Tipo de Movimentação</label>
+              <div class="radio-grid">
+                <div>
+                  <input type="radio" name="type" id="type-income" value="income" class="sr-only" />
+                  <label for="type-income" class="radio-card">
+                    <i class="fa-solid fa-arrow-up"></i>
+                    Receita
+                  </label>
+                </div>
+                <div>
+                  <input type="radio" name="type" id="type-expense" value="expense" class="sr-only" checked />
+                  <label for="type-expense" class="radio-card">
+                    <i class="fa-solid fa-arrow-down"></i>
+                    Despesa
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="description">Descrição</label>
+              <input type="text" id="description" placeholder="Ex: Supermercado, Salário, Aluguel..." required />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="amount">Valor (R$)</label>
+                <div class="input-prefix-wrapper">
+                  <span class="input-prefix">R$</span>
+                  <input type="number" id="amount" step="0.01" min="0.01" placeholder="0,00" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="date">Data</label>
+                <input type="date" id="date" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="category">Categoria</label>
+              <select id="category">
+                <option value="Salário">💼 Salário</option>
+                <option value="Freelance">💻 Freelance</option>
+                <option value="Investimentos">📈 Investimentos</option>
+                <option value="Alimentação" selected>🍔 Alimentação</option>
+                <option value="Moradia">🏠 Moradia</option>
+                <option value="Transporte">🚗 Transporte</option>
+                <option value="Lazer">🎮 Lazer</option>
+                <option value="Saúde">💊 Saúde</option>
+                <option value="Educação">📚 Educação</option>
+                <option value="Outros">📦 Outros</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn-primary btn-full">
+              <i class="fa-solid fa-check"></i>
+              Adicionar Transação
+            </button>
+          </form>
+        </section>
+
+        <!-- Análise Visual -->
+        <section class="panel">
+          <div class="panel-header-inline">
+            <h2 class="panel-title">
+              <i class="fa-solid fa-chart-pie"></i>
+              Análise Visual
+            </h2>
+            <div class="segmented-control">
+              <button id="chart-mode-category" type="button" class="seg-btn active">Por Categoria</button>
+              <button id="chart-mode-compare" type="button" class="seg-btn">Receita vs Despesa</button>
+            </div>
+          </div>
+
+          <div class="chart-wrapper">
+            <canvas id="finance-chart"></canvas>
+            <div id="chart-empty" class="empty-chart hidden">
+              <i class="fa-solid fa-chart-simple"></i>
+              <p>Sem dados suficientes para exibir o gráfico.</p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Coluna Direita: Histórico -->
+      <section class="panel col-right">
+        <div class="history-header">
+          <div>
+            <h2 class="panel-title">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              Histórico de Transações
+            </h2>
+            <p id="filtered-summary" class="panel-subtitle">Exibindo todas as movimentações</p>
+          </div>
+
+          <div class="segmented-control" role="group" aria-label="Filtrar por tipo">
+            <button type="button" data-filter="all" class="filter-btn seg-btn active">Todas</button>
+            <button type="button" data-filter="income" class="filter-btn seg-btn">Receitas</button>
+            <button type="button" data-filter="expense" class="filter-btn seg-btn">Despesas</button>
+          </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="filters-bar">
+          <div class="search-wrapper">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="search-input" placeholder="Buscar por descrição..." />
+          </div>
+          <select id="filter-category">
+            <option value="all">Todas as categorias</option>
+            <option value="Salário">💼 Salário</option>
+            <option value="Freelance">💻 Freelance</option>
+            <option value="Investimentos">📈 Investimentos</option>
+            <option value="Alimentação">🍔 Alimentação</option>
+            <option value="Moradia">🏠 Moradia</option>
+            <option value="Transporte">🚗 Transporte</option>
+            <option value="Lazer">🎮 Lazer</option>
+            <option value="Saúde">💊 Saúde</option>
+            <option value="Educação">📚 Educação</option>
+            <option value="Outros">📦 Outros</option>
+          </select>
+        </div>
+
+        <!-- Lista -->
+        <div id="transactions-list" class="transactions-list"></div>
+
+        <!-- Estado Vazio -->
+        <div id="empty-state" class="empty-state hidden">
+          <div class="empty-icon">
+            <i class="fa-solid fa-receipt"></i>
+          </div>
+          <h3>Nenhuma transação encontrada</h3>
+          <p>Adicione uma nova receita ou despesa no formulário ao lado ou limpe os filtros atuais.</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="footer">
+    <div class="container footer-content">
+      <p>FinanControl &copy; <span id="current-year"></span> — Seus dados ficam salvos localmente no seu navegador.</p>
+      <p class="storage-indicator">
+        <span class="dot-white"></span>
+        Armazenamento Local Ativo
+      </p>
+    </div>
+  </footer>
+
+  <!-- JS Separado -->
+  <script src="./script.js"></script>
+</body>
+</html>
